@@ -12,7 +12,7 @@ permissions:
   contents: write
   actions: write # to start the checks of the version commit
   checks: read
-  statuses: read
+  statuses: write
 concurrency:
   group: promote-${{ github.repository }}
   cancel-in-progress: false
@@ -182,6 +182,8 @@ jobs:
                   return nothing
               if bad := not_green(sha):
                   raise Refusal(f"The checks of {source} ({sha[:7]}) are not green: {', '.join(bad)}.")
+              gh(f"statuses/{sha}", "--method", "POST", payload={"state": "success", "context": "promotion",
+                                                                  "description": f"Checks of {source} are green"})
               gh(f"git/refs/heads/{target}", "--method", "PATCH", payload={"sha": sha, "force": False})
               moved = f"{target} now is at {sha[:7]}, the commit of {source}: {comparison[0]['behind_by']} commit(s) promoted."
               if not used:
